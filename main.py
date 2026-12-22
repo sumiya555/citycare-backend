@@ -10,11 +10,28 @@ app=FastAPI(title="CityCare API",description="City Complaint & Service Request P
 app.add_middleware(CORSMiddleware,allow_origins=["*"],allow_credentials=True,allow_methods=["*"],allow_headers=["*"])
 
 def create_default_admin():
-    db=SessionLocal()
+    db = SessionLocal()
     try:
-        if not db.query(models.User).filter(models.User.email=="admin@citycare.com").first():
-            db.add(models.User(name="CityCare Admin",email="admin@citycare.com",password=hash_password("Admin@123"),role="admin"));db.commit()
-    finally: db.close()
+        admin = db.query(models.User).filter(
+            models.User.email == "admin@citycare.com"
+        ).first()
+
+        if not admin:
+            admin = models.User(
+                name="CityCare Admin",
+                email="admin@citycare.com",
+                password=hash_password("Admin@123"),
+                role="admin"
+            )
+            db.add(admin)
+        else:
+            admin.password = hash_password("Admin@123")
+            admin.role = "admin"
+
+        db.commit()
+    finally:
+        db.close()
+
 create_default_admin()
 app.include_router(auth_router.router);app.include_router(complaint_router.router);app.include_router(admin_router.router)
 @app.get("/")
